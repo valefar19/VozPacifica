@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VozPacífica</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=Montserrat:wght@300;500&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body{
+    margin:0;
+    font-family: 'Montserrat', sans-serif;
+    background: linear-gradient(135deg,#1a0000,#000000);
+    color:white;
+}
+header{
+    background:#4b0000;
+    padding:20px;
+    text-align:center;
+    font-family:'Cinzel', serif;
+    font-size:28px;
+}
+.container{
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+.card{
+    background:#111;
+    padding:20px;
+    border-radius:12px;
+    margin-bottom:20px;
+    border:1px solid #660000;
+}
+input, textarea{
+    width:100%;
+    padding:10px;
+    margin-top:8px;
+    margin-bottom:15px;
+    border:none;
+    border-radius:8px;
+    background:#222;
+    color:white;
+}
+button{
+    background:#800000;
+    border:none;
+    padding:12px;
+    border-radius:8px;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:hover{
+    background:#a00000;
+}
+.manifestacion{
+    border:1px solid #660000;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:15px;
+}
+h2{
+    font-family:'Cinzel', serif;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+VozPacífica — Manifestaciones Pacíficas
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Crear Manifestación</h2>
+
+<input type="text" id="titulo" placeholder="Título">
+<input type="date" id="fecha">
+<input type="text" id="hora" placeholder="Hora (ej: 5:00 PM)">
+<input type="number" id="personas" placeholder="Personas mínimas">
+<textarea id="descripcion" placeholder="Descripción"></textarea>
+<textarea id="llevar" placeholder="Qué llevar"></textarea>
+<input type="number" step="any" id="lat" placeholder="Latitud (ej: 19.4326)">
+<input type="number" step="any" id="lng" placeholder="Longitud (ej: -99.1332)">
+
+<button onclick="crearManifestacion()">Publicar Manifestación</button>
+</div>
+
+<div class="card">
+<h2>Manifestaciones Publicadas</h2>
+<div id="lista"></div>
+</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://pxtkulvnhwykmatgerri.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4dGt1bHZuaHd5a21hdGdlcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEwMTA5MTAsImV4cCI6MjA4NjU4NjkxMH0.JoX9h-J3pi4gMeqck1urXGEaaaPXedQc7LS_83Z-dDs";
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function crearManifestacion(){
+
+const titulo = document.getElementById("titulo").value;
+const fecha = document.getElementById("fecha").value;
+const hora = document.getElementById("hora").value;
+const personas = document.getElementById("personas").value;
+const descripcion = document.getElementById("descripcion").value;
+const llevar = document.getElementById("llevar").value;
+const lat = document.getElementById("lat").value;
+const lng = document.getElementById("lng").value;
+
+if(!titulo || !fecha){
+    return;
+}
+
+await db.from("manifestaciones").insert([
+{
+titulo,
+fecha,
+hora,
+personas,
+descripcion,
+llevar,
+lat,
+lng
+}
+]);
+
+document.getElementById("titulo").value="";
+document.getElementById("fecha").value="";
+document.getElementById("hora").value="";
+document.getElementById("personas").value="";
+document.getElementById("descripcion").value="";
+document.getElementById("llevar").value="";
+document.getElementById("lat").value="";
+document.getElementById("lng").value="";
+
+cargarManifestaciones();
+}
+
+async function cargarManifestaciones(){
+
+const { data } = await db.from("manifestaciones").select("*").order("id",{ascending:false});
+
+const lista = document.getElementById("lista");
+lista.innerHTML="";
+
+data.forEach(m => {
+
+lista.innerHTML += `
+<div class="manifestacion">
+<h3>${m.titulo}</h3>
+<p><b>Fecha:</b> ${m.fecha}</p>
+<p><b>Hora:</b> ${m.hora}</p>
+<p><b>Personas mínimas:</b> ${m.personas}</p>
+<p><b>Descripción:</b> ${m.descripcion}</p>
+<p><b>Qué llevar:</b> ${m.llevar}</p>
+<p><b>Ubicación:</b> 
+<a style="color:red;" target="_blank"
+href="https://www.google.com/maps?q=${m.lat},${m.lng}">
+Ver en mapa
+</a>
+</p>
+</div>
+`;
+
+});
+
+}
+
+cargarManifestaciones();
+</script>
+
+</body>
+</html>
